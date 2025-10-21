@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor de Búsqueda Avanzado - Compiladores</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; color: white; margin-bottom: 40px; }
+        h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .subtitle { font-size: 1.1em; opacity: 0.9; }
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        .search-input-group { display: flex; gap: 10px; }
+        #searchInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        #searchInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .stats {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-number { font-size: 2.5em; font-weight: bold; margin-bottom: 5px; }
+        .stat-label { font-size: 0.9em; opacity: 0.9; }
+        .results-container { display: none; }
+        .results-header {
+            background: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .results-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-card {
+            background: white;
+            padding: 25px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: all 0.3s;
+        }
+        .result-card:hover {
+            background: #f9f9f9;
+            transform: translateX(5px);
+        }
+        .result-card:last-child {
+            border-bottom: none;
+            border-radius: 0 0 15px 15px;
+        }
+        .result-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .duplicate-badge {
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .detail-item { display: flex; flex-direction: column; }
+        .detail-label {
+            font-size: 0.85em;
+            color: #888;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .detail-value { font-size: 1em; color: #333; font-weight: 500; }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .no-results {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .no-results-icon { font-size: 4em; margin-bottom: 20px; }
+        
+        .edit-btn {
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+        .edit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+            animation: slideDown 0.3s;
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5em;
+        }
+        
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .close:hover {
+            transform: rotate(90deg);
+        }
+        
+        .modal-body {
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .modal-footer {
+            padding: 20px 30px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #333;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            .search-input-group { flex-direction: column; }
+            .result-details { grid-template-columns: 1fr; }
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 Motor de Búsqueda Avanzado</h1>
+            <p class="subtitle">Sistema de Gestión de Inscripciones - Compiladores</p>
+        </header>
+
+        <div class="search-box">
+            <div class="search-input-group">
+                <input type="text" id="searchInput" 
+                       placeholder="Buscar por nombre completo o palabras clave..."
+                       autocomplete="off">
+                <button class="btn btn-primary" onclick="performSearch()">Buscar</button>
+                <button class="btn btn-secondary" onclick="showStats()">Estadísticas</button>
+            </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Buscando en la base de datos...</p>
+        </div>
+
+        <div class="no-results" id="noResults">
+            <div class="no-results-icon">🔎</div>
+            <h2>No se encontraron resultados</h2>
+            <p>Intenta con otro término de búsqueda</p>
+        </div>
+
+        <div class="results-container" id="resultsContainer">
+            <div class="results-header">
+                <div class="results-info">
+                    <h2>Resultados de búsqueda</h2>
+                    <span id="resultsCount"></span>
+                </div>
+            </div>
+            <div id="results"></div>
+        </div>
+        
+        <!-- Modal de Edición -->
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>✏️ Editar Registro</h2>
+                    <span class="close" onclick="closeEditModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editIdentifier">
+                    
+                    <div class="form-group">
+                        <label for="editNombre">Nombre Completo</label>
+                        <input type="text" id="editNombre" placeholder="Nombre completo">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editEmail">Email</label>
+                        <input type="email" id="editEmail" placeholder="correo@example.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editTelefono">Teléfono</label>
+                        <input type="tel" id="editTelefono" placeholder="9611234567">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editDorsal">Dorsal</label>
+                        <input type="text" id="editDorsal" placeholder="Nombre del dorsal">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editTalla">Talla</label>
+                        <select id="editTalla">
+                            <option value="">Seleccionar talla</option>
+                            <option value="XS">XS</option>
+                            <option value="S">S</option>
+                            <option value="M">M</option>
+                            <option value="L">L</option>
+                            <option value="XL">XL</option>
+                            <option value="XXL">XXL</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editGenero">Género</label>
+                        <select id="editGenero">
+                            <option value="">Seleccionar género</option>
+                            <option value="Hombre">Hombre</option>
+                            <option value="Mujer">Mujer</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" onclick="closeEditModal()">Cancelar</button>
+                    <button class="btn-save" onclick="saveChanges()">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            
+            if (!query) {
+                alert('Por favor ingresa un término de búsqueda');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsContainer').style.display = 'none';
+            document.getElementById('noResults').style.display = 'none';
+            document.getElementById('stats').style.display = 'none';
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Error en la búsqueda');
+                }
+
+                const data = await response.json();
+                console.log('Datos recibidos:', data);
+                displayResults(data);
+            } catch (error) {
+                console.error('Error completo:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Error al realizar la búsqueda: ' + error.message);
+            }
+        }
+
+        function displayResults(data) {
+            console.log('Mostrando resultados:', data);
+            
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsDiv = document.getElementById('results');
+            const noResults = document.getElementById('noResults');
+            const loading = document.getElementById('loading');
+            
+            loading.style.display = 'none';
+            
+            if (!data.results || data.results.length === 0) {
+                noResults.style.display = 'block';
+                return;
+            }
+
+            document.getElementById('resultsCount').innerHTML = `
+                <strong>${data.total_found}</strong> registros encontrados 
+                (<strong>${data.unique_names}</strong> nombres únicos)
+            `;
+
+            let html = '';
+            data.results.forEach(result => {
+                const duplicateBadge = result._is_duplicate 
+                    ? `<span class="duplicate-badge">×${result._count}</span>` 
+                    : '';
+
+                // Manejar valores nulos o undefined
+                const emailValue = result['Email Address'] || 'N/A';
+                const phoneValue = result['Número de teléfono'] || 'N/A';
+                const dorsalValue = result['Personaliza el Dorsal de tu bicicleta'] || 'N/A';
+                const tallaValue = result['Talla Playera'] ? result['Talla Playera'].toString().trim() : 'N/A';
+                const idValue = result['Identificador'] || 'N/A';
+                const genderValue = result['¿Cuál fue el estado de género que te asignaron al nacer?'] || 'N/A';
+
+                html += `
+                    <div class="result-card">
+                        <div class="result-name">
+                            ${result['Nombre completo']}
+                            ${duplicateBadge}
+                        </div>
+                        <div class="result-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Email</span>
+                                <span class="detail-value">${emailValue}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Teléfono</span>
+                                <span class="detail-value">${phoneValue}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Dorsal</span>
+                                <span class="detail-value">${dorsalValue}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Talla</span>
+                                <span class="detail-value">${tallaValue}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Identificador</span>
+                                <span class="detail-value">${idValue}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Género</span>
+                                <span class="detail-value">${genderValue}</span>
+                            </div>
+                        </div>
+                        <button class="edit-btn" onclick='openEditModal(${JSON.stringify(result)})'>
+                            ✏️ Editar Registro
+                        </button>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+            resultsContainer.style.display = 'block';
+        }
+
+        async function showStats() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsContainer').style.display = 'none';
+            document.getElementById('noResults').style.display = 'none';
+
+            try {
+                const response = await fetch('/stats');
+                const data = await response.json();
+                
+                const statsDiv = document.getElementById('stats');
+                statsDiv.innerHTML = `
+                    <h2 style="margin-bottom: 20px;">📊 Estadísticas de la Base de Datos</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">${data.total_records}</div>
+                            <div class="stat-label">Total de Registros</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${data.unique_names}</div>
+                            <div class="stat-label">Nombres Únicos</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${Object.keys(data.duplicates).length}</div>
+                            <div class="stat-label">Nombres Duplicados</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${data.columns.length}</div>
+                            <div class="stat-label">Columnas</div>
+                        </div>
+                    </div>
+                `;
+                
+                statsDiv.style.display = 'block';
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar estadísticas');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        function openEditModal(record) {
+            const modal = document.getElementById('editModal');
+            
+            // Llenar los campos con los datos actuales
+            document.getElementById('editIdentifier').value = record['Identificador'] || '';
+            document.getElementById('editNombre').value = record['Nombre completo'] || '';
+            document.getElementById('editEmail').value = record['Email Address'] || '';
+            document.getElementById('editTelefono').value = record['Número de teléfono'] || '';
+            document.getElementById('editDorsal').value = record['Personaliza el Dorsal de tu bicicleta'] || '';
+            document.getElementById('editTalla').value = (record['Talla Playera'] || '').toString().trim();
+            document.getElementById('editGenero').value = record['¿Cuál fue el estado de género que te asignaron al nacer?'] || '';
+            
+            modal.style.display = 'block';
+        }
+        
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+        
+        // Cerrar modal al hacer clic fuera
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                closeEditModal();
+            }
+        }
+        
+        async function saveChanges() {
+            const identifier = document.getElementById('editIdentifier').value;
+            
+            const updates = {
+                'Nombre completo': document.getElementById('editNombre').value,
+                'Email Address': document.getElementById('editEmail').value,
+                'Número de teléfono': document.getElementById('editTelefono').value,
+                'Personaliza el Dorsal de tu bicicleta': document.getElementById('editDorsal').value,
+                'Talla Playera': document.getElementById('editTalla').value,
+                '¿Cuál fue el estado de género que te asignaron al nacer?': document.getElementById('editGenero').value
+            };
+            
+            try {
+                const response = await fetch('/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier, updates })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert('✅ Registro actualizado correctamente');
+                    closeEditModal();
+                    // Recargar los resultados
+                    performSearch();
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error al guardar los cambios');
+            }
+        }
+    </script>
+</body>
+</html>
